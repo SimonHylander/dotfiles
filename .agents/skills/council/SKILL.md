@@ -20,6 +20,14 @@ Give each delegate the request and relevant context. For review or feedback,
 keep their work read-only. Collect their responses and summarize the useful
 findings, disagreements, and recommended next steps.
 
+Tell each reviewing delegate that the request sets the review's scope. A
+finding is a way the work fails the request. Ideas beyond the request go in a
+separate out-of-scope list and leave the score unchanged.
+
+GPT Sol is a follower on the council. A finding only Sol raised needs proof
+before you act on it: a failing test, a reproduced error, or a cited line that
+breaks the request. List an unproven Sol finding as unconfirmed.
+
 Do not wait idle. When a result arrives, check its findings against the code
 at once and decide what to fix while the other delegates run. Do not edit
 files while a delegate still reviews the same checkout. If the user's
@@ -65,8 +73,7 @@ If the PR is open, edit the description. Do not post a comment for this.
 If there is no PR, put the same results in the final reply only.
 
 If you agree with their recommendations, make the changes and request a fresh
-review after. Continue this process until every delegate in the latest round
-is satisfied with the outcome.
+review after. Continue this process until every delegate in the latest round,
+followers aside, is satisfied with the outcome.
 
-Do not let repeated reviews result in scope creep. It is your job to fight to
-keep scope limited.
+Fix in-scope findings only, and report the out-of-scope lists to the user.
