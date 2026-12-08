@@ -1,7 +1,6 @@
 ---
 name: taste
 description: Review or evaluate code or a system against Simon's engineering taste, or add a preference to it.
-disable-model-invocation: true
 ---
 
 # Taste
