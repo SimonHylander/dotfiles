@@ -1,85 +1,78 @@
 ---
 name: safe-to-merge
-description: Decide whether a reviewed PR or stack is safe to merge, from the proof that already exists. Use when asked if a change is safe to merge, could break production, or has enough proof.
+description: Evaluate the state of a PR - what could go wrong, what proof covers it, and whether it is safe to merge. Use when asked if a change is safe to merge, could break something, or has enough proof.
 ---
 
 # Safe to merge
 
-Answer one question: would merging this hurt production? Read the **proof** that exists, and **ask** for the smallest piece that is missing. The author makes new proof; you judge it.
+Answer one question: would merging this cause harm? Read the **proof** that exists, and **ask** for the smallest piece that is missing. The author makes new proof; you judge it.
 
 **Budget: 15 minutes, changing nothing outside a scratch folder.** When it runs out, give the verdict you have and list what you did not open.
 
-## 1. Pin what merges
+## 1. Pin the state
 
-Write down the head sha, the checks on that head, who other than the author approved it, and how it lands: all at once, or layer by layer with a deploy each. Leave the description unread until step 2 is done.
+Record the head commit, whether it contains its base's latest commit, the latest run of each check on that head, and each approval from a person other than the author. Leave the description unread until step 2 is done.
 
-These become conditions of the verdict, whatever the later steps say:
+Whatever is not current, green and approved becomes a condition of the verdict. For a failing check, read the failing line and say whether the change or the check is wrong.
 
-- a check still running, or red because of the code. Read the failing line to tell a code failure from a stale test.
-- a head behind its base. CI ran it merged with an older base at best, so a rebase and green checks come first.
-- no approval from anyone but the author.
+## 2. Name the risks
 
-## 2. Name what could hurt
+Read the diff before any description, comment or summary. Give this step to a fresh subagent, with the diff and this section alone, when you wrote the change or have followed its story. Split a diff too large to read within the budget across parallel subagents.
 
-Read the source diff before any description, comment or summary. Give this step to a fresh subagent, with the diff and this section alone, when you wrote the change or have followed its story. Above about 1,000 changed source lines, use one subagent per part in parallel, and make code that other features run through its own part.
+List the **risks**, worst first, each as: trigger, who is affected and how, `file:line`. Put four questions to the diff:
 
-List the **failures**, worst first, each as: trigger, what the user sees, `file:line`. Look in four places:
+- **Removed:** what did each deleted line do (a guard, a cache, a limit, a filter, a fallback, a log field), and what does that now?
+- **Reached:** what else depends on the changed code, and what does each caller do and log when it fails, times out or returns nothing?
+- **Written:** what does the change put somewhere a revert does not bring back?
+- **Run:** does the case this change is for reach the changed code?
 
-- **What the diff removes.** Go through every deleted file and block: a cache, a guard, a filter, a limit, a log field, a fallback. Say what each did for production and what does it now.
-- **What else runs through it.** For each caller, what the user sees and what the log says when the call times out, is refused, is cut off halfway, or comes back empty.
-- **What it writes** outside the process: records, messages, published packages, other teams' systems.
-- **Whether it runs at all.** Follow the reported case from its entry point to the changed line. A fix that is never reached is a failure too.
+Done when every deletion is answered for, and every changed file is behind a risk or cleared in a few words. Keep the risks you can point to in the code, report the five worst and count the rest. A risk the base already has belongs to another change.
 
-Done when every deletion is accounted for, and every changed source file is behind a failure or cleared in a few words. Keep failures you can point to in the code, report the five worst in total and count the rest. A failure that production already has belongs to another change: mention it and move on.
+A diff that ships nothing has one risk, a weakened check. Without it, go to the verdict.
 
-When only tests change, the one failure to look for is a weakened assertion. Without one, go to the verdict.
+## 3. Match each risk to its proof
 
-## 3. Match each failure to its proof
+Start with the verification the project maintains for itself, usually as a project-local skill:
 
-Start with the project's own verification skills, in `.agents/skills`, `.claude/skills` and `.cursor/skills`. Their names vary, so go by what they do:
+- **Verification** drives the real product the way a user does. It counts for a risk when its evidence shows the affected behaviour on this head.
+- **Formal verification** checks a property over every case in a stated scope. It counts when the property is this risk, and the code it covers is unchanged since the commit it was last confirmed against.
 
-- One that **drives the real app** lists the features it covers and what proves each. It counts for a failure when its evidence shows that feature, driven on this head.
-- One that **verifies formally** (a model, a proof, generated inputs) lists the files and functions it covers and the commit it was last synced to. It counts when its property is this failure, and the covered code is unchanged between the sync commit and this head. If the code changed, the pass is about the old code.
+When either covers changed code but has no run on this head, it is stale, and its own command is the first ask.
 
-When a skill covers a changed file but has no run on this head, its own command is the first ask.
+Then, for each risk, open the artefact that would look different if the risk were real. Grade it:
 
-Then, for each failure, find the artefact that would look different if the failure were real, and open it. Grade it:
-
-- **Proven**: a formal check in sync with this head rules the failure out. Write down its bounds, because a trigger outside them is not covered.
-- **Seen**: the changed code ran on this failure's trigger against the real system, and the result was compared with the old behaviour or the source of truth.
-- **Tested**: a named test goes red for this failure, and it passed on this head.
-- **Claimed**: someone says so, or the artefact is from another version, stubs out the part at risk, never contains the trigger, or is a formal pass out of sync with this head.
+- **Proven**: formal verification that counts rules the risk out. State its scope.
+- **Seen**: the changed code ran on this risk's trigger against the real system, and the result was compared with the old behaviour or the source of truth.
+- **Tested**: a named test goes red for this risk, and it ran and passed on this head.
+- **Claimed**: someone says so, or the artefact is from a version whose code at risk differs, replaces the part at risk with a stand-in, or never contains the trigger.
 - **None**.
-- **Real**: you can show that the failure happens.
+- **Real**: you can show that it happens.
 
-Tests rarely reach a failure that needs a certain order of events (a race, a retry, a crash halfway) or one input among all. Grade it **Tested** only when the test produces that order or input.
-
-A number or a "matches X" from a description is Claimed until you open its source.
+A statement in a description is Claimed until you open its source.
 
 ## 4. Weigh it against the way back
 
-Find how the change is turned off (a flag, a per-customer switch, a rollback or a revert), what that cannot undo, and which signal would show the failure.
+Find how the change is undone (a flag, a rollback, a revert), what undoing does not restore, and what would reveal the risk.
 
-A failure shows up when a user or a log would tell you about it.
-
-| | Shows up soon and can be undone | Silent, or cannot be undone |
+| | Revealed soon, and undone | Silent, or not undone |
 |---|---|---|
 | **Proven**, **Seen** or **Tested** | Merge | Merge |
 | **Claimed** or **None** | Merge and watch: name the signal and who looks | **Ask** |
 | **Real** | The user accepts it, or it is fixed first | Fix first |
 
-A trade-off made on purpose, such as slower but fresher answers, is Real: give the user its size and who notices.
+A cost the change takes on purpose is Real: give the user its size and who notices.
 
 ## 5. Ask
 
-Write one ask for each blocking failure: the cheapest observation that would settle it, the result that means safe, who can make it, and how long it takes. Prefer, in order: opening something that exists, the command of a verification skill, a log or data query, a screenshot, one before-and-after run of the real case, a new test.
+Write one ask for each blocking risk: the cheapest observation that would settle it, the result that means safe, who can make it, and how long it takes. Prefer something that exists over a rerun of existing verification, a rerun over a new observation, and a new observation over a new test.
 
-Make the observation yourself when it is one action within the budget. Anything that needs a harness, a write or someone's environment stays an ask.
+Make the observation yourself when it is one action within the budget.
 
 ## Report
 
-1. The failures, one row each: trigger, proof and grade with a link, what to do. Write "none" when there are none.
-2. Verification: which skill or formal check covers this change, the commit it last ran on, and the failures nothing covers. When a silent or irreversible failure has no such cover, suggest `/create-verification-skill` for app behaviour or `/create-formal-verification-skill` for ordering and every-input failures, as follow-up work.
-3. The asks and the questions for the user, cheapest first.
-4. What you did not open.
-5. Last line, the verdict: **Merge**, **Merge after** the named conditions and asks, or **Don't merge** with the failure that decides it. Add your confidence and the one thing that would change it.
+1. The state from step 1.
+2. The risks, one row each: trigger, proof and grade with a link, what to do. Write "none" when there are none.
+3. Verification: what covers this change, the commit it last ran on, what is stale, and the risks nothing covers. When a silent or irreversible risk has no cover, suggest `/create-verification-skill` or `/create-formal-verification-skill` as follow-up.
+4. The asks and the questions for the user, cheapest first.
+5. What you did not open.
+6. Last line, the verdict: **Merge**, **Merge after** the named conditions and asks, or **Don't merge** with the risk that decides it. Add your confidence and the one thing that would change it.
