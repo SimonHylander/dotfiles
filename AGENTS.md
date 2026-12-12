@@ -125,7 +125,6 @@ You are absolutely right that redis could help. The real tension is larger: this
 
 ## AI Model Preferences
 - Never use Haiku.
-- Mechanics: gpt-6.1-sol is reachable through the the "claudex" alias.
-- Always use sonnet-5.5 subagents when scraping and exploring code and files.
+- Run exploration (scraping, searching, reading code and files) in subagents: Sonnet 5.5 in Claude Code, Luna in Codex.
 
 When you need to understand root causes/propose refactors and not just symptoms, prefer to "use /how to understand how X works"
