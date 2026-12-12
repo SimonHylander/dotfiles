@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+/* Theme variables come from the host (T3 Code). Fallbacks keep the page readable elsewhere. */
+:root{color-scheme:light dark;--_fg:var(--foreground,CanvasText);--_mut:var(--muted-foreground,GrayText);--_bd:var(--border,#8884);--_card:var(--card,transparent);--_ok:var(--success,#16a34a);--_bad:var(--destructive,#dc2626);--_r:var(--radius,8px)}
+body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--_fg)}
+.d{border:1px solid var(--_bd);border-radius:var(--_r);padding:16px;margin:0 0 14px;background:var(--_card)}
+.h{display:flex;gap:10px;align-items:baseline}
+.n{font:600 13px var(--font-mono,monospace);color:var(--_mut);min-width:18px}
+.q{font-weight:600;font-size:15px}
+.ctx{color:var(--_mut);font-size:13px;margin:4px 0 12px 28px}
+.opts{display:grid;gap:10px;margin-left:28px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+.o{border:1px solid var(--_bd);border-radius:calc(var(--_r) - 2px);padding:10px 12px;font-size:13px}
+.o.rec{border:2px solid var(--_ok);background:color-mix(in srgb,var(--_ok) 8%,transparent)}
+.ot{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px}
+.tag{font:600 10px var(--font-sans,system-ui);text-transform:uppercase;letter-spacing:.04em;color:var(--_ok);white-space:nowrap}
+.p,.m{margin:3px 0;padding-left:16px;position:relative;line-height:1.35}
+.p:before{content:"+";position:absolute;left:0;color:var(--_ok);font-weight:700}
+.m:before{content:"−";position:absolute;left:0;color:var(--_bad);font-weight:700}
+.chart{margin:4px 0 12px 28px;font-size:12px}
+.row{display:grid;grid-template-columns:190px 1fr 52px;align-items:center;gap:8px;margin:5px 0}
+.bar{height:14px;border-radius:3px}
+.ok{background:var(--_ok)}.bad{background:var(--_bad)}.none{border:1px dashed var(--_bd);height:12px}
+.v{font-family:var(--font-mono,monospace);text-align:right}
+.lbl{color:var(--_mut)}
+.cap{color:var(--_mut);font-size:12px;margin:2px 0 8px}
+table{border-collapse:collapse;font-size:13px;margin-left:28px;width:calc(100% - 28px)}
+td{border-top:1px solid var(--_bd);padding:6px 8px;vertical-align:top}
+td:first-child{padding-left:0;width:52%}
+.note{font-size:12px;color:var(--_mut);margin:10px 0 0 28px}
+@media (max-width:560px){.g2,.g3{grid-template-columns:1fr}.row{grid-template-columns:120px 1fr 46px}}
+</style></head><body>
+
+<!-- Two-option card. Use class "g3" on .opts for three options. -->
+<div class="d">
+ <div class="h"><span class="n">1</span><span class="q">The question, in one line?</span></div>
+ <div class="ctx">What the thing is, with a concrete example.</div>
+ <div class="opts g2">
+  <div class="o rec"><div class="ot">Option A <span class="tag">Recommended</span></div>
+   <div class="p">What it gains</div>
+   <div class="m">What it costs</div></div>
+  <div class="o"><div class="ot">Option B</div>
+   <div class="p">What it gains</div>
+   <div class="m">What it costs</div></div>
+ </div>
+ <div class="note">Optional: how this differs from an earlier ruling.</div>
+</div>
+
+<!-- Card with evidence bars. Width is each figure as a share of the largest. -->
+<div class="d">
+ <div class="h"><span class="n">2</span><span class="q">Which way gets the right number?</span></div>
+ <div class="ctx">The case tested, and the true figure: <b>8.35</b>.</div>
+ <div class="chart">
+  <div class="row"><span class="lbl">Way one</span><div class="bar bad" style="width:100%"></div><span class="v">11.33</span></div>
+  <div class="row"><span class="lbl">Way two</span><div class="bar none" style="width:100%"></div><span class="v">none</span></div>
+  <div class="row"><span class="lbl"><b>Way three</b></span><div class="bar ok" style="width:74%"></div><span class="v">8.35</span></div>
+  <div class="cap">The case where all ways agree, in one line.</div>
+ </div>
+ <div class="opts g2">
+  <div class="o rec"><div class="ot">Way three <span class="tag">Recommended</span></div>
+   <div class="p">Matches the true figure</div>
+   <div class="m">What it costs</div></div>
+  <div class="o"><div class="ot">Way one</div>
+   <div class="p">What it gains</div>
+   <div class="m">Misses the true figure</div></div>
+ </div>
+</div>
+
+<!-- Confirm-a-mapping card. -->
+<div class="d">
+ <div class="h"><span class="n">3</span><span class="q">Confirm where each item goes</span></div>
+ <table>
+  <tr><td>Item, in plain words</td><td>Where it goes</td></tr>
+  <tr><td>Item, in plain words</td><td>Where it goes</td></tr>
+ </table>
+</div>
+
+</body></html>
