@@ -14,7 +14,7 @@ A rule held higher up is enforced on every change. A rule held in prose or revie
 
 Each problem the change solves uses the codebase's paved path for that problem.
 
-- **Check:** for every new pattern, find the prior art. A second way to solve a problem that already has a paved path is a _weed_.
+- **Check.** For every new pattern, find the prior art. Flag a second implementation when the existing one fits. When a new caller or input reaches existing code, trace its assumptions about inputs, failure handling and side effects. Verify that those assumptions hold for the new case.
 - **Depth:** [codebase-gardening](../codebase-gardening/SKILL.md).
 
 ### T2 Anti-patterns
@@ -27,7 +27,8 @@ The change follows every anti-pattern the codebase lists in lint config, `AGENTS
 
 Every test has signal: a plausible regression turns it _red_, and neither the type checker nor another test catches that regression.
 
-- **Check:** for each added or changed test, name the regression that turns it red. A test with no nameable regression is a finding.
+- **Check.** For each added or changed test, name the regression that turns it red. Flag tests that catch no distinct regression.
+- **Check for gaps.** For each affected behavior, identify what should change and what must stay the same. Find the smallest set of checks that proves both. If a plausible regression would pass the type checker and existing tests, report the missing coverage and the assertion that would catch it.
 - **Depth:** [prune-tests rubric](../prune-tests/rubric.md).
 
 ### T4 Code over prose
@@ -61,7 +62,8 @@ The change is the smallest one that solves the stated problem. It carries no abs
 
 Every claim a PR makes ships with proof that the change does what it says. A visible change ships with a screenshot or video of the result, since visual proof builds the most confidence to merge.
 
-- **Check:** for each claim in the PR description, find its proof: a test that goes _red_ without the change, command output, a log, or a screenshot or video. A claim with no proof is a finding. A visible change with no screenshot or video is a finding.
+- **Check.** Match each PR claim to a test that fails without the change, command output, a log or visual evidence. Flag unsupported claims and visible changes without a screenshot or video.
+- **Check that the proof still applies.** Identify the revision the evidence covers. If later edits affect the behavior it exercised, repeat the affected checks on the final revision. When a result depends on how an external system behaves, verify that assumption against a recorded exchange or a live observation of the same case. Flag any gap.
 
 ### T9 Shape names
 
