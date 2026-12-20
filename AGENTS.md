@@ -125,6 +125,6 @@ You are absolutely right that redis could help. The real tension is larger: this
 
 ## AI Model Preferences
 - Never use Haiku.
-- Run exploration (scraping, searching, reading code and files) in subagents: Sonnet 5.5 in Claude Code, Luna in Codex.
+- In Codex, run exploration (scraping, searching, reading code and files) in Luna subagents.
 
 When you need to understand root causes/propose refactors and not just symptoms, prefer to "use /how to understand how X works"
