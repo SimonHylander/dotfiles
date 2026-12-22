@@ -124,6 +124,13 @@ const rmCandidates = async (paths: readonly string[], why: (path: string) => str
   return paths.map((path) => ({ target: path, bytes: sizes.get(path) ?? 0, why: why(path), action: ["rm", "-rf", path] }));
 };
 
+/** Parses a size from `docker system df`, such as "280.8MB" or "12.6GB (85%)". */
+const dockerBytes = (size: string) => {
+  const m = /^([\d.]+)(B|kB|MB|GB|TB)\b/.exec(size);
+  if (!m) throw new Error(`unknown docker size: ${size}`);
+  return Number(m[1]) * { B: 1, kB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12 }[m[2] as "B" | "kB" | "MB" | "GB" | "TB"];
+};
+
 const appVersion = (app: string) => {
   const plist = join(app, "Contents/Info.plist");
   if (!existsSync(plist)) return undefined;
@@ -231,6 +238,8 @@ const rules: Rule[] = [
             bytes: overlap.unshared_bytes,
             why: `${gb(overlap.cache_bytes)} cache, ${gb(overlap.shared_bytes)} shared with node_modules clones stays allocated`,
             action: ["bun", "pm", "cache", "rm"],
+            // bun exits 1 in a folder without a package.json, and HOME has none.
+            cwd: join(HOME, ".bun/install/global"),
           },
         ],
       };
@@ -245,8 +254,9 @@ const rules: Rule[] = [
       const mirror = join(HOME, ".yarn/berry/cache");
       const project = join(HOME, "development/proposales");
       const bytes = await sizeOf(mirror);
+      // The mirror is also this project's cache, and `--mirror` skips a mirror that is the project cache.
       return bytes
-        ? { candidates: [{ target: mirror, bytes, why: "yarn 4 global cache", action: ["yarn", "cache", "clean", "--mirror"], cwd: project }] }
+        ? { candidates: [{ target: mirror, bytes, why: "yarn 4 global cache", action: ["yarn", "cache", "clean", "--all"], cwd: project }] }
         : { candidates: [] };
     },
   },
@@ -467,6 +477,40 @@ const rules: Rule[] = [
     },
   },
   {
+    id: "docker",
+    tier: 3,
+    undo: "lost",
+    signal: "images no container uses, and build cache",
+    scan: async () => {
+      const raw = join(HOME, "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw");
+      if (!existsSync(raw)) return { candidates: [] };
+      const disk = `Docker.raw is ${gb(await sizeOf(raw))}`;
+      const df = await $`docker system df --format json`.nothrow().quiet();
+      if (df.exitCode !== 0) throw new Error(`${disk}, docker system df failed: ${df.stderr.toString().trim()}`);
+      const rows = df.stdout
+        .toString()
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { Type: string; Reclaimable: string });
+      const prunes = [
+        { type: "Images", command: "image", why: "locally built images need a rebuild" },
+        { type: "Build Cache", command: "builder", why: "the next image build is slower" },
+      ];
+      const candidates = prunes.flatMap(({ type, command, why }) =>
+        rows
+          .filter((row) => row.Type === type)
+          .map((row): Candidate => ({
+            target: `docker ${type.toLowerCase()}`,
+            bytes: dockerBytes(row.Reclaimable),
+            why: `${why}, ${disk}`,
+            action: ["docker", command, "prune", "--all", "--force"],
+            upperBound: true,
+          })),
+      );
+      return { candidates: candidates.filter((c) => c.bytes > 0) };
+    },
+  },
+  {
     id: "app-state-files",
     tier: 3,
     undo: "lost",
@@ -556,7 +600,8 @@ if (flags.apply) {
       const before = await freeBytes();
       for (const c of scan.candidates) {
         if (c.action[0] === "rm" && !c.action[2]?.startsWith(`${HOME}/`)) throw new Error(`refusing rm outside home: ${c.action[2]}`);
-        await $`${c.action}`.cwd(c.cwd ?? HOME).nothrow().quiet();
+        const { exitCode, stderr } = await $`${c.action}`.cwd(c.cwd ?? HOME).nothrow().quiet();
+        if (exitCode !== 0) console.error(`${rule.id}: ${c.action.join(" ")} exited ${exitCode}: ${stderr.toString().split("\n")[0]}`);
       }
       const after = await freeBytes();
       log({ rule: rule.id, tier: rule.tier, items: scan.candidates.length, predicted, actual: after - before, freeAfter: after });
