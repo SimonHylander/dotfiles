@@ -1,4 +1,4 @@
-{ config, lib, mattpocock-skills, vercel-agent-skills, components-build, ui-sdk, anthropic-skills, hallmark, gridlines, make-interfaces-feel-better, impeccable, ... }:
+{ config, lib, pkgs, mattpocock-skills, vercel-agent-skills, components-build, ui-sdk, anthropic-skills, hallmark, gridlines, make-interfaces-feel-better, impeccable, ... }:
 
 let
   repo = "${config.home.homeDirectory}/development/dotfiles";
@@ -40,7 +40,13 @@ let
     (name: config.lib.file.mkOutOfStoreSymlink "${repo}/.agents/skills/${name}");
 
   # Ours win name collisions (handoff, retro, teach).
-  skills = mattpocock // vercel // external // own;
+  skills = mattpocock // {
+    code-review = pkgs.applyPatches {
+      name = "code-review";
+      src = mattpocock.code-review;
+      patches = [ ./code-review.patch ];
+    };
+  } // vercel // external // own;
 in
 {
   # One link per skill, never the whole directory: other installers

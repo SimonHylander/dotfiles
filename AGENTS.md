@@ -115,7 +115,7 @@ You are absolutely right that redis could help. The real tension is larger: this
 - When doing large work or refactors that introduces larger change diffs, prefer to aim for GH stacked PR: https://docs.github.com/en/pull-requests/get-started/stacked-prs-quickstart.
 - Dont ask me wether to push or create a PR after we have implemented something, just do it yourself.
 - Instead of giving me instructions on how to probe something in a system to gain more information, do it yourself if you have the tools.
-- Use the technical-writing skill whenever you are writing docs or comments.
+- Express intent through names, types and structure first. Reserve comments for information the code cannot express. Use the technical-writing skill for documentation and remaining comments.
 
 ## Coding preferences (Typescript)
 - *any* is the enemy. Inferred types are our friend. Our systems should adapt to changes, instead of requiring changes everywhere.
