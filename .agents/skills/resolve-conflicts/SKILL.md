@@ -5,7 +5,7 @@ description: Resolve merge conflicts between a PR branch and its base, verify th
 
 # Resolve Conflicts
 
-Bring a PR branch up to date with its base so it merges cleanly, keeping the intent of both sides. A resolution is done when every conflict is resolved with both sides' intent kept, the project's checks pass, and the merge commit is pushed.
+Bring a PR branch up to date with its base so it merges cleanly, keeping the intent of both sides. A resolution is done when every conflict is resolved with both sides' intent kept, the project's checks pass, and the rebased branch is pushed with every one of its commits.
 
 ## 1. Check out the PR
 
@@ -23,14 +23,16 @@ git worktree add ../<repo>-conflicts-<pr> <headRefName>
 
 Otherwise run `gh pr checkout <pr>`. Then `git pull` the head branch.
 
-## 2. Merge the base
+## 2. Rebase onto the base
 
 ```bash
 git fetch origin <baseRefName>
-git merge origin/<baseRefName>
+git rebase origin/<baseRefName>
 ```
 
-Merge, keeping the PR's history intact so pushing needs no force. Rebase only when the user asks for it. If the merge is clean, skip to step 4.
+Keep every commit of the PR: rebase them one by one, without squashing. If the branch already contains merges of the base, the rebase drops them, which is fine. If the rebase is clean, skip to step 4.
+
+During a rebase, git's "ours" is the base and "theirs" is the PR's commit.
 
 ## 3. Resolve each conflict
 
@@ -56,13 +58,13 @@ Completion: `git diff --check` and `rg -n '^(<{7}|={7}|>{7})'` find no markers, 
 
 ## 4. Verify
 
-Run the project's typecheck, lint, and tests for the affected packages (find the commands in `package.json`, `Makefile`, or CI config). Fix failures caused by the merge. Failures that also occur on the base branch are pre-existing; note them and continue.
+Run the project's typecheck, lint, and tests for the affected packages (find the commands in `package.json`, `Makefile`, or CI config). Fix failures caused by the rebase. Failures that also occur on the base branch are pre-existing; note them and continue.
 
 ## 5. Finish
 
-If any conflict is ambiguous, stop without committing. Leave the merge in progress and report.
+If any conflict is ambiguous, stop without pushing. Leave the rebase in progress and report.
 
-Otherwise commit the merge with git's default message and push. Remove the worktree if step 1 created one.
+Otherwise push with `git push --force-with-lease`. If someone else opened the PR, ask before you push, because a rebase rewrites their branch. Remove the worktree if step 1 created one.
 
 ## Output
 
