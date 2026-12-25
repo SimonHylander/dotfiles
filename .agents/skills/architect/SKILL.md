@@ -38,11 +38,12 @@ Compare viable candidates on interface depth. Prefer the design that hides more 
 
 Arena returns one synthesized design package. Its synthesis decision fills the rationale's "Synthesis decision" section.
 
-## Phase C: Agree (opt-in)
+## Phase C: Agree
 
-Default: proceed directly to implementation with the synthesized design. No human checkpoint.
+Decide what the invoker asked for:
 
-Opt in to a checkpoint when the invoker explicitly asks: "/architect with checkpoint," "stop and show me before implementing," or similar. Then surface the synthesized design and pause for sign-off.
+- **A design**: "lay out the design", "design this", "compare options", "land on the shape". Stop here. Reply with the two or more designs that the arena compared, what speaks for and against each, a usage example of each, and the one you recommend. Write no source files and open no PR. Implement after the invoker picks.
+- **A working change**: "build", "implement", "fix". Continue to Phase D, and show the rejected designs in the final report.
 
 The synthesis can ship as its own commit either way, as the "scaffold first" mode of the **foundational-thinking** principle skill. Planned and scoped breakage during fill-in is fine, per the **outcome-oriented-execution** principle skill. For adversarial pressure on the design before implementing, run the **interrogate** skill on the synthesized sketch.
 
