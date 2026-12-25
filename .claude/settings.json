@@ -30,5 +30,6 @@
       "**Trusted repo**: The git repository at /Users/simonhylander/development/nix (its working directory) — no remotes are configured, so no remote scoping applies; visibility unknown (assume private per shipped default)",
       "**Org-specific CLIs**: None configured"
     ]
-  }
+  },
+  "cleanupPeriodDays": 200
 }
